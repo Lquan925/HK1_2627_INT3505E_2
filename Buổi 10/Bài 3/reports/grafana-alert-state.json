@@ -1,0 +1,76 @@
+{
+  "status": "success",
+  "data": {
+    "groups": [
+      {
+        "name": "flask-red-rules",
+        "file": "Buoi 10",
+        "folderUid": "bg5xuvhuqjawwc",
+        "rules": [
+          {
+            "state": "firing",
+            "name": "Flask API - 5xx error ratio above 5 percent",
+            "query": "100 * ((sum(rate(flask_http_request_total{job=\"flask-api\",status=~\"5..\"}[1m])) or vector(0)) / clamp_min(sum(rate(flask_http_request_total{job=\"flask-api\"}[1m])), 0.001))",
+            "queriedDatasourceUIDs": [
+              "prometheus"
+            ],
+            "duration": 60,
+            "annotations": {
+              "__dashboardUid__": "flask-red",
+              "__panelId__": "2",
+              "description": "Check the error ratio and latency panels on the Flask RED dashboard.",
+              "summary": "Flask API has more than 5 percent HTTP 5xx responses for one minute"
+            },
+            "activeAt": "2026-12-01T14:48:20+07:00",
+            "alerts": [
+              {
+                "labels": {
+                  "alertname": "Flask API - 5xx error ratio above 5 percent",
+                  "grafana_folder": "Buoi 10",
+                  "service": "flask-api",
+                  "severity": "warning"
+                },
+                "annotations": {
+                  "__dashboardUid__": "flask-red",
+                  "__panelId__": "2",
+                  "description": "Check the error ratio and latency panels on the Flask RED dashboard.",
+                  "summary": "Flask API has more than 5 percent HTTP 5xx responses for one minute"
+                },
+                "state": "Alerting",
+                "activeAt": "2026-12-01T14:48:20+07:00",
+                "value": "1e+00"
+              }
+            ],
+            "totals": {
+              "alerting": 1
+            },
+            "totalsFiltered": {
+              "alerting": 1
+            },
+            "uid": "flask-high-error-rate",
+            "folderUid": "bg5xuvhuqjawwc",
+            "labels": {
+              "service": "flask-api",
+              "severity": "warning"
+            },
+            "health": "ok",
+            "type": "alerting",
+            "lastEvaluation": "2026-12-01T14:49:20+07:00",
+            "evaluationTime": 0.0066336,
+            "isPaused": false,
+            "provenance": "file"
+          }
+        ],
+        "totals": {
+          "firing": 1
+        },
+        "interval": 10,
+        "lastEvaluation": "2026-12-01T14:49:20+07:00",
+        "evaluationTime": 0.0066336
+      }
+    ],
+    "totals": {
+      "firing": 1
+    }
+  }
+}

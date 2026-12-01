@@ -1,0 +1,10 @@
+apiVersion: 1
+providers:
+  - name: Flask RED
+    orgId: 1
+    folder: Buoi 10
+    type: file
+    disableDeletion: true
+    updateIntervalSeconds: 10
+    options:
+      path: ${DASHBOARD_DIR}

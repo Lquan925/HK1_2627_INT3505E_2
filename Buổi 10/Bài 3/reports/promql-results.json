@@ -1,0 +1,81 @@
+{
+  "up": {
+    "status": "success",
+    "data": {
+      "resultType": "vector",
+      "result": [
+        {
+          "metric": {
+            "__name__": "up",
+            "instance": "127.0.0.1:5010",
+            "job": "flask-api"
+          },
+          "value": [
+            1796111369.077,
+            "1"
+          ]
+        }
+      ]
+    }
+  },
+  "rate": {
+    "status": "success",
+    "data": {
+      "resultType": "vector",
+      "result": [
+        {
+          "metric": {},
+          "value": [
+            1796111369.078,
+            "4.781818181818181"
+          ]
+        }
+      ]
+    }
+  },
+  "error_percent": {
+    "status": "success",
+    "data": {
+      "resultType": "vector",
+      "result": [
+        {
+          "metric": {},
+          "value": [
+            1796111369.08,
+            "20.152091254752854"
+          ]
+        }
+      ]
+    }
+  },
+  "p95": {
+    "status": "success",
+    "data": {
+      "resultType": "vector",
+      "result": [
+        {
+          "metric": {},
+          "value": [
+            1796111369.081,
+            "0.23269736842105262"
+          ]
+        }
+      ]
+    }
+  },
+  "p99": {
+    "status": "success",
+    "data": {
+      "resultType": "vector",
+      "result": [
+        {
+          "metric": {},
+          "value": [
+            1796111369.082,
+            "0.2465394736842105"
+          ]
+        }
+      ]
+    }
+  }
+}

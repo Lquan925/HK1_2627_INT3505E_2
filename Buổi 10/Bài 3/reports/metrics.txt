@@ -1,0 +1,74 @@
+# HELP python_gc_objects_collected_total Objects collected during gc
+# TYPE python_gc_objects_collected_total counter
+python_gc_objects_collected_total{generation="0"} 4778.0
+python_gc_objects_collected_total{generation="1"} 572.0
+python_gc_objects_collected_total{generation="2"} 0.0
+# HELP python_gc_objects_uncollectable_total Uncollectable objects found during GC
+# TYPE python_gc_objects_uncollectable_total counter
+python_gc_objects_uncollectable_total{generation="0"} 0.0
+python_gc_objects_uncollectable_total{generation="1"} 0.0
+python_gc_objects_uncollectable_total{generation="2"} 0.0
+# HELP python_gc_collections_total Number of times this generation was collected
+# TYPE python_gc_collections_total counter
+python_gc_collections_total{generation="0"} 80.0
+python_gc_collections_total{generation="1"} 7.0
+python_gc_collections_total{generation="2"} 0.0
+# HELP python_info Python platform information
+# TYPE python_info gauge
+python_info{implementation="CPython",major="3",minor="12",patchlevel="10",version="3.12.10"} 1.0
+# HELP flask_exporter_info Information about the Prometheus Flask exporter
+# TYPE flask_exporter_info gauge
+flask_exporter_info{version="0.23.2"} 1.0
+# HELP flask_http_request_duration_seconds Flask HTTP request duration in seconds
+# TYPE flask_http_request_duration_seconds histogram
+flask_http_request_duration_seconds_bucket{endpoint="work",le="0.005",method="GET",status="200"} 0.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="0.01",method="GET",status="200"} 0.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="0.025",method="GET",status="200"} 12.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="0.05",method="GET",status="200"} 101.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="0.075",method="GET",status="200"} 184.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="0.1",method="GET",status="200"} 259.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="0.25",method="GET",status="200"} 478.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="0.5",method="GET",status="200"} 478.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="0.75",method="GET",status="200"} 478.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="1.0",method="GET",status="200"} 478.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="2.5",method="GET",status="200"} 478.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="5.0",method="GET",status="200"} 478.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="7.5",method="GET",status="200"} 478.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="10.0",method="GET",status="200"} 478.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="+Inf",method="GET",status="200"} 478.0
+flask_http_request_duration_seconds_count{endpoint="work",method="GET",status="200"} 478.0
+flask_http_request_duration_seconds_sum{endpoint="work",method="GET",status="200"} 43.51422450051177
+flask_http_request_duration_seconds_bucket{endpoint="work",le="0.005",method="GET",status="500"} 0.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="0.01",method="GET",status="500"} 0.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="0.025",method="GET",status="500"} 4.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="0.05",method="GET",status="500"} 19.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="0.075",method="GET",status="500"} 35.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="0.1",method="GET",status="500"} 49.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="0.25",method="GET",status="500"} 84.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="0.5",method="GET",status="500"} 84.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="0.75",method="GET",status="500"} 84.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="1.0",method="GET",status="500"} 84.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="2.5",method="GET",status="500"} 84.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="5.0",method="GET",status="500"} 84.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="7.5",method="GET",status="500"} 84.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="10.0",method="GET",status="500"} 84.0
+flask_http_request_duration_seconds_bucket{endpoint="work",le="+Inf",method="GET",status="500"} 84.0
+flask_http_request_duration_seconds_count{endpoint="work",method="GET",status="500"} 84.0
+flask_http_request_duration_seconds_sum{endpoint="work",method="GET",status="500"} 7.379379500198411
+# HELP flask_http_request_duration_seconds_created Flask HTTP request duration in seconds
+# TYPE flask_http_request_duration_seconds_created gauge
+flask_http_request_duration_seconds_created{endpoint="work",method="GET",status="200"} 1.7961112514199271e+09
+flask_http_request_duration_seconds_created{endpoint="work",method="GET",status="500"} 1.7961112823904476e+09
+# HELP flask_http_request_total Total number of HTTP requests
+# TYPE flask_http_request_total counter
+flask_http_request_total{method="GET",status="200"} 478.0
+flask_http_request_total{method="GET",status="500"} 84.0
+# HELP flask_http_request_created Total number of HTTP requests
+# TYPE flask_http_request_created gauge
+flask_http_request_created{method="GET",status="200"} 1.7961112514199271e+09
+flask_http_request_created{method="GET",status="500"} 1.7961112823904476e+09
+# HELP flask_http_request_exceptions_total Total number of HTTP requests which resulted in an exception
+# TYPE flask_http_request_exceptions_total counter
+# HELP flask_api_info Monitored Flask API
+# TYPE flask_api_info gauge
+flask_api_info{version="1.0.0"} 1.0

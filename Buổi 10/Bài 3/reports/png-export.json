@@ -1,0 +1,7 @@
+{
+  "source": "Grafana native /render API with official image renderer",
+  "url": "http://127.0.0.1:3000/render/d/flask-red/flask-api-red-overview?orgId=1&from=1796110769518&to=1796111369518&width=1600&height=820&kiosk=&theme=dark",
+  "width": 1600,
+  "height": 820,
+  "bytes": 91572
+}

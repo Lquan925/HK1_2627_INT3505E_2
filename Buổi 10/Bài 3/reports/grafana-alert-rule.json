@@ -1,0 +1,80 @@
+{
+  "id": 1,
+  "uid": "flask-high-error-rate",
+  "orgID": 1,
+  "folderUID": "bg5xuvhuqjawwc",
+  "ruleGroup": "flask-red-rules",
+  "title": "Flask API - 5xx error ratio above 5 percent",
+  "condition": "C",
+  "data": [
+    {
+      "refId": "A",
+      "queryType": "",
+      "relativeTimeRange": {
+        "from": 120,
+        "to": 0
+      },
+      "datasourceUid": "prometheus",
+      "model": {
+        "expr": "100 * ((sum(rate(flask_http_request_total{job=\"flask-api\",status=~\"5..\"}[1m])) or vector(0)) / clamp_min(sum(rate(flask_http_request_total{job=\"flask-api\"}[1m])), 0.001))",
+        "instant": true,
+        "intervalMs": 5000,
+        "maxDataPoints": 43200,
+        "refId": "A"
+      }
+    },
+    {
+      "refId": "C",
+      "queryType": "",
+      "relativeTimeRange": {
+        "from": 0,
+        "to": 0
+      },
+      "datasourceUid": "__expr__",
+      "model": {
+        "conditions": [
+          {
+            "evaluator": {
+              "params": [
+                5
+              ],
+              "type": "gt"
+            },
+            "operator": {
+              "type": "and"
+            },
+            "reducer": {
+              "params": [],
+              "type": "last"
+            },
+            "type": "query"
+          }
+        ],
+        "expression": "A",
+        "intervalMs": 1000,
+        "maxDataPoints": 43200,
+        "refId": "C",
+        "type": "threshold"
+      }
+    }
+  ],
+  "updated": "2026-12-01T14:47:30+07:00",
+  "noDataState": "OK",
+  "execErrState": "Error",
+  "for": "1m",
+  "keep_firing_for": "0s",
+  "annotations": {
+    "__dashboardUid__": "flask-red",
+    "__panelId__": "2",
+    "description": "Check the error ratio and latency panels on the Flask RED dashboard.",
+    "summary": "Flask API has more than 5 percent HTTP 5xx responses for one minute"
+  },
+  "labels": {
+    "service": "flask-api",
+    "severity": "warning"
+  },
+  "provenance": "file",
+  "isPaused": false,
+  "notification_settings": null,
+  "record": null
+}

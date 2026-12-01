@@ -1,0 +1,4 @@
+﻿{
+    "status":  "firing",
+    "title":  "[FIRING:1] Flask API - 5xx error ratio above 5 percent (Buoi 10 flask-api warning)"
+}
