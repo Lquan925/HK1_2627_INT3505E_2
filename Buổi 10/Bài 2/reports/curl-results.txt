@@ -1,0 +1,708 @@
+Actual curl evidence: 2026-12-01T07:11:46.655730+00:00
+Local demo, isolated temporary SQLite DB; tokens redacted.
+
+1. TALISMAN headers
+$ curl -i -X GET http://127.0.0.1:63514/health
+HTTP/1.0 200 OK
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 16
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 59
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"status": "ok"}
+Expected 200; actual 200
+
+2a. AUTH missing token
+$ curl -i -X GET http://127.0.0.1:63514/books
+HTTP/1.0 401 UNAUTHORIZED
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 71
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 59
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "UNAUTHORIZED", "message": "A valid Bearer token is required"}
+Expected 401; actual 401
+
+2b. AUTH invalid token
+$ curl -i -X GET http://127.0.0.1:63514/books -H 'Authorization: Bearer <TOKEN>'
+HTTP/1.0 401 UNAUTHORIZED
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 63
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 58
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "UNAUTHORIZED", "message": "Invalid or expired token"}
+Expected 401; actual 401
+
+AUTH login lab
+$ curl -i -X POST http://127.0.0.1:63514/auth/login -H 'Content-Type: application/json' --data-binary '{"user": "lab", "pwd": "StrongLab123!"}'
+HTTP/1.0 200 OK
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 410
+Cache-Control: no-store
+X-RateLimit-Limit: 5
+X-RateLimit-Remaining: 4
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"access_token": "<REDACTED>", "expires_in": 900, "refresh_token": "<REDACTED>", "token_type": "Bearer"}
+Expected 200; actual 200
+
+AUTH login bob
+$ curl -i -X POST http://127.0.0.1:63514/auth/login -H 'Content-Type: application/json' --data-binary '{"user": "bob", "pwd": "StrongBob123!"}'
+HTTP/1.0 200 OK
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 410
+Cache-Control: no-store
+X-RateLimit-Limit: 5
+X-RateLimit-Remaining: 3
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"access_token": "<REDACTED>", "expires_in": 900, "refresh_token": "<REDACTED>", "token_type": "Bearer"}
+Expected 200; actual 200
+
+AUTH refresh valid
+$ curl -i -X POST http://127.0.0.1:63514/auth/refresh -H 'Authorization: Bearer <TOKEN>'
+HTTP/1.0 200 OK
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 202
+Cache-Control: no-store
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 59
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"access_token": "<REDACTED>", "expires_in": 900}
+Expected 200; actual 200
+
+AUTH access cannot refresh
+$ curl -i -X POST http://127.0.0.1:63514/auth/refresh -H 'Authorization: Bearer <TOKEN>'
+HTTP/1.0 403 FORBIDDEN
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 52
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 58
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "FORBIDDEN", "message": "Wrong token type"}
+Expected 403; actual 403
+
+AUTH refresh cannot access CRUD
+$ curl -i -X GET http://127.0.0.1:63514/books -H 'Authorization: Bearer <TOKEN>'
+HTTP/1.0 403 FORBIDDEN
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 52
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 57
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "FORBIDDEN", "message": "Wrong token type"}
+Expected 403; actual 403
+
+AUTH expired token
+$ curl -i -X GET http://127.0.0.1:63514/books -H 'Authorization: Bearer <TOKEN>'
+HTTP/1.0 401 UNAUTHORIZED
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 63
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 56
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "UNAUTHORIZED", "message": "Invalid or expired token"}
+Expected 401; actual 401
+
+CRUD create
+$ curl -i -X POST http://127.0.0.1:63514/books -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' --data-binary '{"title": "API Security", "author": "Quan", "year": 2026, "isbn": "1234567890123"}'
+HTTP/1.0 201 CREATED
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 83
+Location: /books/1
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 59
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"author": "Quan", "id": 1, "isbn": "1234567890123", "title": "API Security", "year": 2026}
+Expected 201; actual 201
+
+CRUD read
+$ curl -i -X GET http://127.0.0.1:63514/books/1 -H 'Authorization: Bearer <TOKEN>'
+HTTP/1.0 200 OK
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 83
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 59
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"author": "Quan", "id": 1, "isbn": "1234567890123", "title": "API Security", "year": 2026}
+Expected 200; actual 200
+
+AUTH ownership GET
+$ curl -i -X GET http://127.0.0.1:63514/books/1 -H 'Authorization: Bearer <TOKEN>'
+HTTP/1.0 403 FORBIDDEN
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 58
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 58
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "FORBIDDEN", "message": "You do not own this book"}
+Expected 403; actual 403
+
+AUTH ownership PUT
+$ curl -i -X PUT http://127.0.0.1:63514/books/1 -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' --data-binary '{"title": "API Security", "author": "Quan", "year": 2026, "isbn": "1234567890123"}'
+HTTP/1.0 403 FORBIDDEN
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 58
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 59
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "FORBIDDEN", "message": "You do not own this book"}
+Expected 403; actual 403
+
+AUTH ownership DELETE
+$ curl -i -X DELETE http://127.0.0.1:63514/books/1 -H 'Authorization: Bearer <TOKEN>'
+HTTP/1.0 403 FORBIDDEN
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 58
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 59
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "FORBIDDEN", "message": "You do not own this book"}
+Expected 403; actual 403
+
+AUTH list only own books
+$ curl -i -X GET http://127.0.0.1:63514/books -H 'Authorization: Bearer <TOKEN>'
+HTTP/1.0 200 OK
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 3
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 55
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+[]
+Expected 200; actual 200
+
+3. VALIDATION missing title
+$ curl -i -X POST http://127.0.0.1:63514/books -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' --data-binary '{"author": "Quan"}'
+HTTP/1.0 400 BAD REQUEST
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 132
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 58
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "VALIDATION_ERROR", "errors": [{"field": "title", "message": "Missing data for required field."}], "message": "Invalid book data"}
+Expected 400; actual 400
+
+3. VALIDATION blank title
+$ curl -i -X POST http://127.0.0.1:63514/books -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' --data-binary '{"title": "   ", "author": "Quan"}'
+HTTP/1.0 400 BAD REQUEST
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 139
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 57
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "VALIDATION_ERROR", "errors": [{"field": "title", "message": "String does not match expected pattern."}], "message": "Invalid book data"}
+Expected 400; actual 400
+
+3. VALIDATION wrong year type
+$ curl -i -X POST http://127.0.0.1:63514/books -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' --data-binary '{"title": "API Security", "author": "Quan", "year": "2026", "isbn": "1234567890123"}'
+HTTP/1.0 400 BAD REQUEST
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 119
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 56
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "VALIDATION_ERROR", "errors": [{"field": "year", "message": "Not a valid integer."}], "message": "Invalid book data"}
+Expected 400; actual 400
+
+3. VALIDATION boolean year
+$ curl -i -X POST http://127.0.0.1:63514/books -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' --data-binary '{"title": "API Security", "author": "Quan", "year": true, "isbn": "1234567890123"}'
+HTTP/1.0 400 BAD REQUEST
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 134
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 55
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "VALIDATION_ERROR", "errors": [{"field": "year", "message": "Expected an integer, not a boolean."}], "message": "Invalid book data"}
+Expected 400; actual 400
+
+3. VALIDATION year out of range
+$ curl -i -X POST http://127.0.0.1:63514/books -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' --data-binary '{"title": "API Security", "author": "Quan", "year": 9999, "isbn": "1234567890123"}'
+HTTP/1.0 400 BAD REQUEST
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 168
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 54
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "VALIDATION_ERROR", "errors": [{"field": "year", "message": "Must be greater than or equal to 1450 and less than or equal to 2100."}], "message": "Invalid book data"}
+Expected 400; actual 400
+
+3. VALIDATION invalid ISBN
+$ curl -i -X POST http://127.0.0.1:63514/books -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' --data-binary '{"title": "API Security", "author": "Quan", "year": 2026, "isbn": "abc"}'
+HTTP/1.0 400 BAD REQUEST
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 138
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 53
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "VALIDATION_ERROR", "errors": [{"field": "isbn", "message": "String does not match expected pattern."}], "message": "Invalid book data"}
+Expected 400; actual 400
+
+3. VALIDATION unknown owner field
+$ curl -i -X POST http://127.0.0.1:63514/books -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' --data-binary '{"title": "API Security", "author": "Quan", "year": 2026, "isbn": "1234567890123", "owner_id": "bob"}'
+HTTP/1.0 400 BAD REQUEST
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 117
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 52
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "VALIDATION_ERROR", "errors": [{"field": "owner_id", "message": "Unknown field."}], "message": "Invalid book data"}
+Expected 400; actual 400
+
+3. VALIDATION JSON array
+$ curl -i -X POST http://127.0.0.1:63514/books -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' --data-binary '[]'
+HTTP/1.0 400 BAD REQUEST
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 122
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 51
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "VALIDATION_ERROR", "errors": [{"field": "body", "message": "Expected a JSON object."}], "message": "Invalid book data"}
+Expected 400; actual 400
+
+VALIDATION malformed JSON
+$ curl -i -X POST http://127.0.0.1:63514/books -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' --data-binary '{'
+HTTP/1.0 400 BAD REQUEST
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 114
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 50
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "BAD_REQUEST", "message": "The browser (or proxy) sent a request that this server could not understand."}
+Expected 400; actual 400
+
+VALIDATION wrong content type
+$ curl -i -X POST http://127.0.0.1:63514/books -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: text/plain' --data-binary '{}'
+HTTP/1.0 415 UNSUPPORTED MEDIA TYPE
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 143
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 49
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "UNSUPPORTED_MEDIA_TYPE", "message": "Did not attempt to load JSON data because the request Content-Type was not 'application/json'."}
+Expected 415; actual 415
+
+VALIDATION body too large
+$ curl -i -X POST http://127.0.0.1:63514/books -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' --data-binary '{"title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}'
+HTTP/1.0 413 REQUEST ENTITY TOO LARGE
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 105
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 48
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "REQUEST_ENTITY_TOO_LARGE", "message": "The data value transmitted exceeds the capacity limit."}
+Expected 413; actual 413
+
+VALIDATION rejected inputs did not insert
+$ curl -i -X GET http://127.0.0.1:63514/books -H 'Authorization: Bearer <TOKEN>'
+HTTP/1.0 200 OK
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 85
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 54
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+[{"author": "Quan", "id": 1, "isbn": "1234567890123", "title": "API Security", "year": 2026}]
+Expected 200; actual 200
+
+CRUD duplicate ISBN
+$ curl -i -X POST http://127.0.0.1:63514/books -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' --data-binary '{"title": "API Security", "author": "Quan", "year": 2026, "isbn": "1234567890123"}'
+HTTP/1.0 409 CONFLICT
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 52
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 47
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "CONFLICT", "message": "ISBN already exists"}
+Expected 409; actual 409
+
+CRUD update
+$ curl -i -X PUT http://127.0.0.1:63514/books/1 -H 'Authorization: Bearer <TOKEN>' -H 'Content-Type: application/json' --data-binary '{"title": "Updated", "author": "Quan"}'
+HTTP/1.0 200 OK
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 67
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 58
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"author": "Quan", "id": 1, "isbn": null, "title": "Updated", "year": null}
+Expected 200; actual 200
+
+CRUD delete
+$ curl -i -X DELETE http://127.0.0.1:63514/books/1 -H 'Authorization: Bearer <TOKEN>'
+HTTP/1.0 204 NO CONTENT
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: text/html; charset=utf-8
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 58
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+
+Expected 204; actual 204
+
+CRUD read deleted
+$ curl -i -X GET http://127.0.0.1:63514/books/1 -H 'Authorization: Bearer <TOKEN>'
+HTTP/1.0 404 NOT FOUND
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:47 GMT
+Content-Type: application/json
+Content-Length: 48
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 57
+X-RateLimit-Reset: 1796109168
+Retry-After: 60
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "NOT_FOUND", "message": "Book not found"}
+Expected 404; actual 404
+
+4. RATE LIMIT wrong login 1
+$ curl -i -X POST http://127.0.0.1:63514/auth/login -H 'Content-Type: application/json' --data-binary '{"user": "lab", "pwd": "wrong"}'
+HTTP/1.0 401 UNAUTHORIZED
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:48 GMT
+Content-Type: application/json
+Content-Length: 58
+X-RateLimit-Limit: 5
+X-RateLimit-Remaining: 2
+X-RateLimit-Reset: 1796109168
+Retry-After: 59
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "UNAUTHORIZED", "message": "Invalid credentials"}
+Expected 401; actual 401
+
+4. RATE LIMIT wrong login 2
+$ curl -i -X POST http://127.0.0.1:63514/auth/login -H 'Content-Type: application/json' --data-binary '{"user": "lab", "pwd": "wrong"}'
+HTTP/1.0 401 UNAUTHORIZED
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:48 GMT
+Content-Type: application/json
+Content-Length: 58
+X-RateLimit-Limit: 5
+X-RateLimit-Remaining: 1
+X-RateLimit-Reset: 1796109168
+Retry-After: 59
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "UNAUTHORIZED", "message": "Invalid credentials"}
+Expected 401; actual 401
+
+4. RATE LIMIT wrong login 3
+$ curl -i -X POST http://127.0.0.1:63514/auth/login -H 'Content-Type: application/json' --data-binary '{"user": "lab", "pwd": "wrong"}'
+HTTP/1.0 401 UNAUTHORIZED
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:48 GMT
+Content-Type: application/json
+Content-Length: 58
+X-RateLimit-Limit: 5
+X-RateLimit-Remaining: 0
+X-RateLimit-Reset: 1796109168
+Retry-After: 59
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "UNAUTHORIZED", "message": "Invalid credentials"}
+Expected 401; actual 401
+
+4. RATE LIMIT sixth login blocked
+$ curl -i -X POST http://127.0.0.1:63514/auth/login -H 'Content-Type: application/json' --data-binary '{"user": "lab", "pwd": "wrong"}'
+HTTP/1.0 429 TOO MANY REQUESTS
+Server: Werkzeug/3.1.9 Python/3.12.10
+Date: Tue, 01 Dec 2026 07:11:48 GMT
+Content-Type: application/json
+Content-Length: 58
+X-RateLimit-Limit: 5
+X-RateLimit-Remaining: 0
+X-RateLimit-Reset: 1796109168
+Retry-After: 59
+Permissions-Policy: browsing-topics=()
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Connection: close
+{"code": "TOO_MANY_REQUESTS", "message": "5 per 1 minute"}
+Expected 429; actual 429
+
+Additional Flask test-client checks: HTTPS redirect 302; HSTS on HTTPS: PASS.
+PASS: all four protection layers and CRUD verified.
